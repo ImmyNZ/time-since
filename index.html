@@ -1,0 +1,214 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f7f7f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Time Since">
+<link rel="manifest" href="manifest.json">
+<title>Time Since</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7f5;color:#222;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input,select{font:inherit}
+button{cursor:pointer}
+.app{max-width:760px;margin:auto;padding:30px 20px 60px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:34px}
+h1{font-size:29px;letter-spacing:-1.3px;margin:0;font-weight:750}
+.subtitle{color:#898989;font-size:13px;margin-top:5px}
+.icon-btn{border:0;background:#eee;border-radius:50%;width:42px;height:42px;font-size:19px}
+.section{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}
+.section h2{font-size:16px;margin:0}
+.count{font-size:12px;color:#888}
+.add{border:0;background:#242424;color:white;padding:13px 19px;border-radius:13px;font-weight:600}
+.cards{display:grid;gap:14px}
+.card{background:var(--card);color:var(--ink);padding:21px;border-radius:19px;position:relative;overflow:hidden}
+.card.rounded{border-radius:30px}
+.card.minimal{border:1px solid rgba(120,120,120,.12)}
+.card-head{display:flex;align-items:center;gap:9px}
+.emoji{font-size:23px}
+.event-name{font-weight:650;font-size:16px;flex:1;min-width:0;overflow-wrap:anywhere}
+.actions{display:flex;gap:5px}
+.small-btn{border:0;background:rgba(120,120,120,.12);color:inherit;border-radius:9px;padding:8px 10px}
+.elapsed{margin-top:23px;font-size:22px;letter-spacing:-.7px;font-weight:700;line-height:1.4}
+.days{font-size:34px;color:var(--accent);font-weight:750;letter-spacing:-1px}
+.clock{font-size:17px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:9px}
+.since{font-size:11px;color:var(--muted);margin-top:15px}
+.empty{text-align:center;padding:65px 15px;color:#888}
+.empty strong{display:block;color:#444;margin:10px}
+footer{text-align:center;color:#999;font-size:11px;margin-top:30px}
+.overlay{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;justify-content:center;z-index:5;padding:12px}
+.overlay.open{display:flex}
+.modal{background:#fff;color:#222;width:100%;max-width:520px;max-height:92dvh;overflow:auto;border-radius:23px;padding:23px}
+.modal h2{margin:0 0 20px;font-size:21px}
+.field{margin:15px 0}
+label{display:block;font-size:12px;font-weight:650;color:#666;margin-bottom:7px}
+input,select{width:100%;padding:13px;border:1px solid #ddd;border-radius:11px;background:#fff;color:#222}
+.colors{display:flex;gap:11px;flex-wrap:wrap}
+.swatch{width:35px;height:35px;border-radius:50%;border:3px solid white;outline:1px solid #ddd}
+.swatch.selected{outline:3px solid #333}
+.modal-actions{display:flex;gap:9px;margin-top:22px}
+.modal-actions button{flex:1;padding:13px;border:0;border-radius:11px;font-weight:650}
+.save{background:#222;color:white}
+.cancel{background:#eee;color:#333}
+.settings{display:flex;justify-content:space-between;align-items:center;margin-top:22px;font-size:13px}
+body.dark{background:#171819;color:#f4f4f4}
+body.dark .icon-btn{background:#303234;color:white}
+body.dark .card{filter:brightness(.78)}
+body.dark .empty strong{color:white}
+body.dark .add{background:#eee;color:#222}
+@media(min-width:600px){.app{padding-top:48px}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.card{min-height:205px}}
+</style>
+</head>
+<body>
+<main class="app">
+<header>
+<div><h1>Time Since.</h1><div class="subtitle">A little perspective on time.</div></div>
+<button class="icon-btn" id="theme" aria-label="Toggle dark mode">☾</button>
+</header>
+<div class="section">
+<h2>Your moments</h2><span class="count" id="count">0 timers</span>
+</div>
+<div class="cards" id="cards"></div>
+<div class="empty" id="empty"><div style="font-size:38px">◷</div><strong>Your story starts here.</strong>Add an event to begin measuring time.</div>
+<button class="add" id="add" style="width:100%;margin-top:18px">＋ Add a timer</button>
+<div class="settings"><span>Show seconds</span><input id="seconds" type="checkbox" checked style="width:20px;height:20px"></div>
+<footer>Your moments. Your time. Your story.</footer>
+</main>
+
+<div class="overlay" id="overlay">
+<section class="modal">
+<h2 id="modalTitle">New timer</h2>
+<div class="field"><label for="name">EVENT NAME</label><input id="name" maxlength="60" placeholder="e.g. A new beginning"></div>
+<div class="field"><label for="emoji">EMOJI</label><input id="emoji" maxlength="8" value="✨"></div>
+<div class="field"><label for="date">STARTING DATE</label><input id="date" type="date"></div>
+<div class="field"><label for="time">STARTING TIME</label><input id="time" type="time" value="09:00"></div>
+<div class="field"><label>BACKGROUND COLOUR</label><div class="colors" id="colors"></div></div>
+<div class="field"><label for="font">FONT STYLE</label><select id="font"><option value="system">Modern</option><option value="serif">Elegant serif</option><option value="rounded">Rounded</option><option value="mono">Monospace</option></select></div>
+<div class="field"><label for="style">CARD STYLE</label><select id="style"><option value="minimal">Minimal</option><option value="rounded">Rounded</option></select></div>
+<div class="modal-actions">
+<button class="cancel" id="cancel">Cancel</button>
+<button class="save" id="save">Save timer</button>
+</div>
+</section>
+</div>
+
+<script>
+const palettes={
+purple:["#F0EDFA","#28233C","#8872C6"],
+blue:["#EDF3FB","#202E43","#5988C9"],
+green:["#EDF5F0","#20382D","#57977B"],
+rose:["#FAEFF2","#422832","#C47B91"],
+amber:["#F8F3E9","#3E3320","#B18A48"],
+grey:["#F0F1F3","#292D34","#858B96"]
+};
+const $=id=>document.getElementById(id);
+let events=[];
+let editing=null;
+let selectedColor="purple";
+let showSeconds=true;
+try{events=JSON.parse(localStorage.getItem("timesince-events")||"[]")}catch(e){events=[]}
+function persist(){try{localStorage.setItem("timesince-events",JSON.stringify(events))}catch(e){alert("Unable to save. Your browser storage may be full.")}}
+function elapsed(date,time){
+const start=new Date(date+"T"+time);
+const now=new Date();
+if(isNaN(start)||start>now)return null;
+let y=now.getFullYear()-start.getFullYear();
+let a=new Date(start);a.setFullYear(start.getFullYear()+y);
+if(a>now){y--;a.setFullYear(start.getFullYear()+y)}
+let m=now.getMonth()-a.getMonth();
+if(m<0)m+=12;
+let b=new Date(a);b.setMonth(a.getMonth()+m);
+if(b>now){m--;b=new Date(a);b.setMonth(a.getMonth()+m)}
+const d=Math.floor((now-b)/86400000);
+const total=Math.floor((now-start)/1000);
+return {y,m,d,h:Math.floor(total%86400/3600),min:Math.floor(total%3600/60),s:total%60};
+}
+function render(){
+$("count").textContent=events.length+" timer"+(events.length===1?"":"s");
+$("empty").style.display=events.length?"none":"block";
+$("cards").innerHTML="";
+events.forEach((e,i)=>{
+const t=elapsed(e.date,e.time);
+const p=palettes[e.color]||palettes.purple;
+const card=document.createElement("article");
+card.className="card "+(e.style||"minimal");
+card.style.setProperty("--card",p[0]);
+card.style.setProperty("--ink",p[1]);
+card.style.setProperty("--accent",p[2]);
+card.style.setProperty("--muted",p[2]);
+card.style.fontFamily=e.font==="serif"?"Georgia,serif":e.font==="mono"?"monospace":e.font==="rounded"?"Trebuchet MS,sans-serif":"-apple-system,BlinkMacSystemFont,sans-serif";
+const head=document.createElement("div");head.className="card-head";
+const em=document.createElement("span");em.className="emoji";em.textContent=e.emoji||"⏳";
+const title=document.createElement("span");title.className="event-name";title.textContent=e.name;
+const actions=document.createElement("div");actions.className="actions";
+const edit=document.createElement("button");edit.className="small-btn";edit.textContent="✎";edit.setAttribute("aria-label","Edit");
+edit.onclick=()=>openEditor(e.id);
+const del=document.createElement("button");del.className="small-btn";del.textContent="×";del.setAttribute("aria-label","Delete");
+del.onclick=()=>{if(confirm("Delete "+e.name+"?")){events=events.filter(x=>x.id!==e.id);persist();render()}};
+const up=document.createElement("button");up.className="small-btn";up.textContent="↑";up.setAttribute("aria-label","Move up");up.disabled=i===0;
+up.onclick=()=>move(i,-1);
+const down=document.createElement("button");down.className="small-btn";down.textContent="↓";down.setAttribute("aria-label","Move down");down.disabled=i===events.length-1;
+down.onclick=()=>move(i,1);
+actions.append(up,down,edit,del);head.append(em,title,actions);card.append(head);
+if(t){
+const main=document.createElement("div");main.className="elapsed";
+main.textContent=t.y+" years, "+t.m+" months";
+const days=document.createElement("div");days.className="days";days.textContent=t.d+" days";
+const clock=document.createElement("div");clock.className="clock";
+clock.textContent=String(t.h).padStart(2,"0")+":"+String(t.min).padStart(2,"0")+(showSeconds?":"+String(t.s).padStart(2,"0"):"");
+card.append(main,days,clock);
+}else{
+const msg=document.createElement("div");msg.className="elapsed";msg.textContent="Starting date is in the future.";card.append(msg);
+}
+const since=document.createElement("div");since.className="since";since.textContent="Since "+e.date+" at "+e.time;card.append(since);
+$("cards").append(card);
+});
+}
+function move(i,dir){const j=i+dir;if(j<0||j>=events.length)return;[events[i],events[j]]=[events[j],events[i]];persist();render()}
+function openEditor(id=null){
+editing=id;
+const e=events.find(x=>x.id===id);
+$("modalTitle").textContent=e?"Edit timer":"New timer";
+$("name").value=e?.name||"";
+$("emoji").value=e?.emoji||"✨";
+$("date").value=e?.date||new Date().toLocaleDateString("en-CA");
+$("time").value=e?.time||"09:00";
+$("font").value=e?.font||"system";
+$("style").value=e?.style||"minimal";
+selectedColor=e?.color||"purple";
+drawColors();
+$("overlay").classList.add("open");
+}
+function drawColors(){
+$("colors").innerHTML="";
+Object.entries(palettes).forEach(([key,p])=>{
+const b=document.createElement("button");b.className="swatch"+(key===selectedColor?" selected":"");b.style.background=p[2];b.setAttribute("aria-label",key);
+b.onclick=()=>{selectedColor=key;drawColors()};
+$("colors").append(b);
+});
+}
+$("add").onclick=()=>openEditor();
+$("cancel").onclick=()=>$("overlay").classList.remove("open");
+$("save").onclick=()=>{
+const name=$("name").value.trim(),date=$("date").value,time=$("time").value;
+if(!name||!date||!time){alert("Please enter a name, date and time.");return}
+if(new Date(date+"T"+time)>new Date()){alert("Please choose a date and time in the past.");return}
+const item={id:editing||crypto.randomUUID(),name,date,time,emoji:$("emoji").value.trim()||"⏳",color:selectedColor,font:$("font").value,style:$("style").value};
+if(editing){events=events.map(e=>e.id===editing?item:e)}else events.push(item);
+persist();$("overlay").classList.remove("open");render();
+};
+$("seconds").onchange=e=>{showSeconds=e.target.checked;render()};
+$("theme").onclick=()=>{document.body.classList.toggle("dark");$("theme").textContent=document.body.classList.contains("dark")?"☀":"☾"};
+render();
+setInterval(render,1000);
+if("serviceWorker" in navigator && location.protocol.startsWith("http")){
+navigator.serviceWorker.register("service-worker.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
